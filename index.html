@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>Respiratory Assessment · Dose of Clarity Review</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+    <style>
+        /* ----- base & scroll ----- */
+        * {
+            box-sizing: border-box;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #b45309;
+            border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f8fafc;
+        }
+
+        /* ----- transitions ----- */
+        .content-section {
+            animation: fadeSlide 0.3s ease;
+        }
+        @keyframes fadeSlide {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ----- active recall reveal ----- */
+        .recall-mode .reveal-text {
+            background: #cbd5e1;
+            color: transparent;
+            border-radius: 6px;
+            padding: 0 6px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            box-shadow: inset 0 0 0 1px #94a3b8;
+            user-select: none;
+        }
+        .recall-mode .reveal-text:hover,
+        .recall-mode .reveal-text.revealed {
+            background: #fde047;
+            color: #1e293b;
+            box-shadow: none;
+        }
+
+        /* ----- sidebar nav ----- */
+        .nav-btn {
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+            border-radius: 0 10px 10px 0;
+        }
+        .nav-btn.active {
+            background: #fef3c7;
+            color: #78350f;
+            border-left-color: #b45309;
+            font-weight: 600;
+        }
+        .nav-btn:not(.active):hover {
+            background: #f1f5f9;
+        }
+        .locked-section {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        /* ----- active recall reveal ----- */
+        .recall-mode .reveal-text {
+            color: transparent;
+            text-shadow: 0 0 10px rgba(15, 23, 42, 0.4);
+            background: rgba(203, 213, 225, 0.4);
+            border-radius: 4px;
+            padding: 0 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        .recall-mode .reveal-text:hover,
+        .recall-mode .reveal-text.revealed {
+            background: #fde047;
+            color: #1e293b;
+            text-shadow: none;
+            box-shadow: 0 0 8px rgba(253, 224, 71, 0.8);
+        }
+
+        /* ----- highlights ----- */
+        .highlight-red {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .highlight-amber {
+            background: #fef3c7;
+            color: #78350f;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .highlight-green {
+            background: #dcfce7;
+            color: #166534;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .badge-pink {
+            background: #fce7f3;
+            color: #9d174d;
+            font-weight: 700;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+        }
+        .badge-sky {
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 700;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+        }
+
+        /* ----- quiz ----- */
+        .quiz-feedback-correct {
+            background: #dcfce7;
+            border-left: 4px solid #22c55e;
+        }
+        .quiz-feedback-wrong {
+            background: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+        .quiz-option label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 2px solid transparent;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .quiz-option label:hover {
+            background: #f1f5f9;
+            border-color: #b45309;
+        }
+        .quiz-option input[type="radio"] {
+            accent-color: #b45309;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .fill-input {
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 14px;
+            width: 100%;
+            max-width: 300px;
+            font-size: 1rem;
+            transition: border 0.2s;
+            background: white;
+        }
+        .fill-input:focus {
+            outline: none;
+            border-color: #b45309;
+            box-shadow: 0 0 0 3px #fef3c7;
+        }
+        .fill-input.correct {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+        .fill-input.wrong {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        /* ----- table wrap ----- */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        .table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .table-wrap th {
+            background: #f1f5f9;
+            font-weight: 700;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .table-wrap td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .table-wrap tr:last-child td {
+            border-bottom: none;
+        }
+        .table-wrap tr:hover td {
+            background: #fafaf9;
+        }
+
+        .btn-solid {
+            background: #b45309;
+            color: white;
+            font-weight: 700;
+            padding: 10px 28px;
+            border-radius: 40px;
+            border: none;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-solid:hover {
+            background: #92400e;
+            transform: scale(1.02);
+        }
+        .btn-solid:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ----- flip cards (Mnemonics) ----- */
+        .flip-card {
+            perspective: 1000px;
+            height: 180px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 2px solid #fde68a;
+        }
+        .flip-card-front {
+            background-color: #fffbeb;
+        }
+        .flip-card-back {
+            background-color: #fef3c7;
+            transform: rotateY(180deg);
+        }
+
+        /* ----- progress bar ----- */
+        .progress-container {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            z-index: 45;
+        }
+        @media (min-width: 768px) {
+            .progress-container { top: 0; }
+        }
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #b45309;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ----- modern quiz buttons ----- */
+        .quiz-option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 14px 18px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+        .quiz-option-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+        }
+        .quiz-option-btn.selected {
+            background: #fffbeb;
+            border-color: #b45309;
+            color: #78350f;
+            font-weight: 700;
+            box-shadow: 0 4px 6px -1px rgba(180, 83, 9, 0.1);
+        }
+
+        /* ----- mobile sidebar overlay ----- */
+        #sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 40;
+        }
+        #sidebar-overlay.open {
+            display: block;
+        }
+
+        /* ----- sidebar mobile (hidden by default) ----- */
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100vh;
+            background: white;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+            z-index: 50;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+            padding-top: 70px;
+        }
+        #sidebar.open {
+            transform: translateX(0);
+        }
+
+        /* desktop override */
+        @media (min-width: 768px) {
+            #sidebar {
+                position: relative !important;
+                transform: translateX(0) !important;
+                width: 320px !important;
+                height: 100vh !important;
+                padding-top: 0 !important;
+                z-index: auto !important;
+                box-shadow: 4px 0 16px rgba(0, 0, 0, 0.06) !important;
+                flex-shrink: 0 !important;
+                border-right: 1px solid #e2e8f0;
+            }
+            #sidebar-overlay {
+                display: none !important;
+            }
+            .mobile-header {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .desktop-only {
+                display: none !important;
+            }
+            main {
+                padding-top: 64px !important;
+            }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#fef3c7', 100: '#fde68a', 500: '#b45309', 700: '#78350f' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen bg-slate-50">
+
+    <!-- ===== PROGRESS BAR ===== -->
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <!-- ===== MOBILE HEADER ===== -->
+    <header class="mobile-header fixed top-0 left-0 right-0 z-40 bg-brand-700 text-white p-4 flex items-center justify-between shadow-lg">
+        <button onclick="toggleSidebar()" class="text-2xl focus:outline-none" aria-label="Menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 class="font-bold text-lg tracking-tight">
+            <i class="fa-solid fa-stethoscope mr-2"></i>Respiratory Assessment
+        </h1>
+        <div class="w-8"></div>
+    </header>
+
+    <!-- ===== SIDEBAR OVERLAY (mobile) ===== -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- ===== SIDEBAR ===== -->
+    <nav id="sidebar" class="bg-white flex flex-col">
+        <div class="p-6 bg-gradient-to-br from-brand-700 to-amber-800 text-white shrink-0 desktop-only">
+            <h1 class="font-black text-2xl tracking-tight">
+                <i class="fa-solid fa-stethoscope mr-2"></i>Respiratory Assessment
+            </h1>
+            <p class="text-sm text-amber-200 mt-1 font-medium">Dose of Clarity Review · Nurse Mel</p>
+            <p class="text-xs text-amber-100/70 mt-0.5 italic">“You only need to hear it once”</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-3 px-2">
+            <ul class="space-y-0.5 text-sm font-medium">
+                <li><button onclick="showSection('home')" id="btn-home" class="nav-btn active w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-house w-5 text-brand-500"></i> Home / Start</button></li>
+                <li><button onclick="showSection('symptoms')" id="btn-symptoms" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-notes-medical w-5"></i> Key Symptoms</button></li>
+                <li><button onclick="showSection('physical')" id="btn-physical" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-hand w-5"></i> Physical Exam</button></li>
+                <li><button onclick="showSection('breath')" id="btn-breath" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-lungs w-5"></i> Breath Sounds</button></li>
+                <li><button onclick="showSection('percussion')" id="btn-percussion" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-hand-peace w-5"></i> Percussion &amp; Palpation</button></li>
+                <li><button onclick="showSection('diagnostics')" id="btn-diagnostics" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-flask w-5"></i> Diagnostics</button></li>
+                <li><button onclick="showSection('procedures')" id="btn-procedures" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-syringe w-5"></i> Procedures</button></li>
+                <li><button onclick="showSection('mnemonics')" id="btn-mnemonics" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-brain w-5"></i> Mnemonics &amp; Summary</button></li>
+                <li><button onclick="showSection('final_quiz')" id="btn-final_quiz" class="nav-btn locked-section w-full text-left px-4 py-3 rounded-lg flex items-center gap-3"><i class="fa-solid fa-graduation-cap w-5 text-amber-500"></i> 🧠 Final Exam</button></li>
+            </ul>
+        </div>
+        <div class="p-4 border-t border-slate-200 text-xs text-slate-400 desktop-only">
+            <i class="fa-regular fa-copyright mr-1"></i> Dose of Clarity Review · Nurse Mel
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="flex-1 min-h-screen w-full overflow-y-auto bg-slate-50">
+
+        <!-- floating recall toggle -->
+        <div class="fixed top-20 md:top-4 right-4 z-30 flex items-center gap-3 bg-white/95 backdrop-blur px-4 py-2.5 rounded-full shadow-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition" onclick="toggleRecallMode()">
+            <span class="text-sm font-bold text-slate-700 hidden sm:inline"><i class="fa-solid fa-brain text-brand-500 mr-1"></i> Active Recall</span>
+            <div class="relative w-12 h-6 bg-slate-300 rounded-full transition-colors duration-300 shadow-inner pointer-events-none" id="recall-toggle">
+                <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform duration-300 shadow" id="recall-knob"></div>
+            </div>
+        </div>
+
+        <div class="p-4 md:p-8 max-w-5xl mx-auto pb-32">
+
+            <!-- ===== HOME ===== -->
+            <section id="home" class="content-section block">
+                <div class="bg-gradient-to-br from-brand-700 to-amber-800 text-white rounded-3xl shadow-2xl p-10 md:p-16 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-12 -mr-12 text-white/5 text-[18rem] pointer-events-none"><i class="fa-solid fa-lungs"></i></div>
+                    <div class="relative z-10">
+                        <div class="bg-white/10 backdrop-blur inline-block p-4 rounded-full text-amber-200 mb-6 border border-white/20">
+                            <i class="fa-solid fa-stethoscope text-5xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-amber-200 mb-1 uppercase tracking-widest">Dose of Clarity Review</h3>
+                        <p class="text-lg text-amber-100/90 mb-2 italic">by Nurse Mel · “You only need to hear it once”</p>
+                        <h1 class="text-4xl md:text-6xl font-black text-white mb-4 leading-tight drop-shadow-md">Respiratory System<br />Assessment</h1>
+                        <div class="bg-white/10 backdrop-blur inline-block px-6 py-3 rounded-full mb-8 border border-white/20">
+                            <p class="text-white font-medium text-lg">Physical Exam · Diagnostics · Breath Sounds</p>
+                        </div>
+                        <button onclick="unlockFirst()" class="bg-white text-brand-700 hover:bg-amber-50 font-black py-4 px-12 rounded-full shadow-xl transition-transform hover:scale-105 text-lg flex items-center gap-3 focus:outline-none">
+                            <i class="fa-solid fa-play"></i> Start Learning
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                    <div class="bg-white p-4 rounded-2xl shadow text-center border border-slate-200"><div class="text-3xl text-brand-500">📋</div><p class="font-bold text-sm">Symptoms</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow text-center border border-slate-200"><div class="text-3xl text-brand-500">🖐️</div><p class="font-bold text-sm">Physical Exam</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow text-center border border-slate-200"><div class="text-3xl text-brand-500">🫁</div><p class="font-bold text-sm">Breath Sounds</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow text-center border border-slate-200"><div class="text-3xl text-brand-500">🧪</div><p class="font-bold text-sm">Diagnostics</p></div>
+                </div>
+            </section>
+
+            <!-- ===== 1. SYMPTOMS ===== -->
+            <section id="symptoms" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-notes-medical text-brand-500"></i> Key Respiratory Symptoms</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Assessment starts with listening to what the patient tells you.</p>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-slate-50 p-5 rounded-xl border-l-4 border-red-400">
+                            <div class="flex items-center gap-3 mb-2"><span class="text-2xl">😤</span><h3 class="font-bold text-lg">Dyspnea (SOB)</h3></div>
+                            <p class="text-sm"><span class="highlight-red">Acute:</span> <span class="reveal-text">pneumothorax</span>, PE, MI. <span class="highlight-amber">Orthopnea</span> = <span class="reveal-text">heart failure / COPD</span>. <span class="highlight-red">Stridor</span> = <span class="reveal-text">upper airway obstruction</span>.</p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl border-l-4 border-amber-400">
+                            <div class="flex items-center gap-3 mb-2"><span class="text-2xl">🤧</span><h3 class="font-bold text-lg">Cough</h3></div>
+                            <p class="text-sm">Protective reflex. <span class="highlight-red">Dry</span> = <span class="reveal-text">viral, ACEi, GERD</span>. <span class="highlight-amber">Productive</span> = <span class="reveal-text">infection, asthma, COPD</span>.</p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl border-l-4 border-pink-400">
+                            <div class="flex items-center gap-3 mb-2"><span class="text-2xl">🩸</span><h3 class="font-bold text-lg">Hemoptysis</h3></div>
+                            <p class="text-sm"><span class="highlight-red">Bright red, frothy</span> = <span class="reveal-text">lung origin</span> (infection, carcinoma, PE). <span class="highlight-amber">Darker</span> = <span class="reveal-text">GI source</span>.</p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl border-l-4 border-sky-400">
+                            <div class="flex items-center gap-3 mb-2"><span class="text-2xl">🫁</span><h3 class="font-bold text-lg">Wheezing</h3></div>
+                            <p class="text-sm">High-pitched musical sound = <span class="highlight-red">airway narrowing</span> (<span class="reveal-text">asthma, bronchitis</span>). <span class="highlight-amber">Sonorous</span> = <span class="reveal-text">rhonchi</span> (secretions).</p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl border-l-4 border-emerald-400 md:col-span-2">
+                            <div class="flex items-center gap-3 mb-2"><span class="text-2xl">💧</span><h3 class="font-bold text-lg">Sputum</h3></div>
+                            <p class="text-sm"><span class="highlight-red">Purulent</span> = <span class="reveal-text">bacterial</span>. <span class="highlight-amber">Thin/clear</span> = <span class="reveal-text">viral</span>. <span class="highlight-red">Pink frothy</span> = <span class="reveal-text">pulmonary edema</span>. <span class="highlight-amber">Foul-smelling</span> = <span class="reveal-text">abscess / bronchiectasis</span>.</p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('symptoms')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 2. PHYSICAL EXAM ===== -->
+            <section id="physical" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-hand text-brand-500"></i> Physical Exam</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Inspect · Palpate · Percuss · Auscultate</p>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-red-50 p-5 rounded-xl border-2 border-red-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🔴</span> Clubbing</h3>
+                            <p class="text-sm"><span class="highlight-red">Bulbous fingertips</span>, spongy nail beds. Sign of <span class="highlight-red">chronic hypoxia</span> (lung cancer, CF, congenital heart disease).</p>
+                        </div>
+                        <div class="bg-blue-50 p-5 rounded-xl border-2 border-blue-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🔵</span> Cyanosis</h3>
+                            <p class="text-sm"><span class="highlight-red">Late sign</span> of hypoxia. <span class="highlight-amber">Central:</span> lips/tongue (arterial O₂). <span class="highlight-amber">Peripheral:</span> fingers/toes (circulation). <span class="highlight-red">Unreliable</span> in anemia or polycythemia.</p>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-xl border-2 border-amber-200 md:col-span-2">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">📏</span> Chest Shape</h3>
+                            <p class="text-sm">Normal AP:lateral = <span class="highlight-green">1:2</span>. <span class="highlight-red">Barrel chest</span> = COPD/emphysema. <span class="highlight-amber">Funnel</span> = sternum depressed. <span class="highlight-amber">Pigeon</span> = sternum protrudes. <span class="highlight-red">Kyphoscoliosis</span> = spine curve limits expansion.</p>
+                        </div>
+                        <div class="bg-purple-50 p-5 rounded-xl border-2 border-purple-200 md:col-span-2">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🌊</span> Breathing Patterns</h3>
+                            <p class="text-sm"><span class="highlight-green">Eupnea</span> 14–20/min. <span class="highlight-red">Cheyne-Stokes</span> = cyclic crescendo-decrescendo + apnea. <span class="highlight-red">Biot's</span> = irregular + apnea. <span class="highlight-amber">Kussmaul's</span> = rapid, deep, labored (DKA). <span class="highlight-red">Accessory muscles</span> = SCM, scalene, trapezius (inspiration); abdominals (expiration).</p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('physical')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 3. BREATH SOUNDS ===== -->
+            <section id="breath" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-lungs text-brand-500"></i> Breath Sounds</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Listen systematically — apices → bases, compare sides.</p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Type</th><th>Duration</th><th>Pitch (Exp)</th><th>Location</th></tr></thead>
+                            <tbody>
+                                <tr><td class="font-bold">Vesicular</td><td>Insp &gt; Exp</td><td>Low</td><td>Entire lung except sternum &amp; scapulae</td></tr>
+                                <tr><td class="font-bold">Bronchovesicular</td><td>Insp = Exp</td><td>Intermediate</td><td>1st–2nd interspaces (ant), scapulae (post)</td></tr>
+                                <tr><td class="font-bold">Bronchial</td><td>Exp &gt; Insp</td><td>Relatively high</td><td>Over manubrium</td></tr>
+                                <tr><td class="font-bold">Tracheal</td><td>Insp = Exp</td><td>High</td><td>Over trachea (neck)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h3 class="font-bold text-xl mt-6 mb-3 flex items-center gap-2"><span class="text-2xl">⚠️</span> Adventitious (Abnormal) Sounds</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                            <p class="font-bold">Crackles (rales) <span class="badge-pink">inspiratory</span></p>
+                            <p class="text-sm">Soft, high-pitched, discontinuous pops. <span class="highlight-red">Fluid in airways/alveoli</span> (HF, fibrosis). <span class="highlight-amber">Fine</span> = interstitial pneumonia; <span class="highlight-amber">coarse</span> = obstructive disease.</p>
+                        </div>
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                            <p class="font-bold">Wheezes <span class="badge-sky">expiratory</span></p>
+                            <p class="text-sm">Musical, high-pitched. <span class="highlight-red">Airway narrowing</span> (asthma, bronchospasm, secretions). <span class="highlight-amber">Sonorous</span> (rhonchi) = deep rumble.</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-xl border border-purple-200 md:col-span-2">
+                            <p class="font-bold">Pleural Friction Rub</p>
+                            <p class="text-sm">Harsh, leather-rubbing sound. <span class="highlight-red">Pleural inflammation</span>. Stops if patient holds breath.</p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('breath')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 4. PERCUSSION & PALPATION ===== -->
+            <section id="percussion" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-hand-peace text-brand-500"></i> Percussion &amp; Palpation</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Feel &amp; tap to detect underlying changes.</p>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-slate-50 p-5 rounded-xl">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">👐</span> Tactile Fremitus</h3>
+                            <p class="text-sm">Vibrations felt with palms while saying “99”. <span class="highlight-red">↑ Fremitus</span> = consolidation (pneumonia). <span class="highlight-amber">↓ Fremitus</span> = emphysema / excess air.</p>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">👆</span> Respiratory Excursion</h3>
+                            <p class="text-sm">Symmetric chest expansion. <span class="highlight-red">Asymmetry</span> = pneumothorax, effusion, atelectasis.</p>
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-xl mt-5 mb-3">Percussion Sounds</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Sound</th><th>Intensity</th><th>Pitch</th><th>Clinical Example</th></tr></thead>
+                            <tbody>
+                                <tr><td class="font-bold">Flatness</td><td>Soft</td><td>High</td><td>Large pleural effusion</td></tr>
+                                <tr><td class="font-bold">Dullness</td><td>Medium</td><td>Medium</td><td>Lobar pneumonia</td></tr>
+                                <tr><td class="font-bold">Resonance</td><td>Loud</td><td>Low</td><td>Normal lung / chronic bronchitis</td></tr>
+                                <tr><td class="font-bold">Hyperresonance</td><td>Very loud</td><td>Lower</td><td>Emphysema, pneumothorax</td></tr>
+                                <tr><td class="font-bold">Tympany</td><td>Loud</td><td>High (musical)</td><td>Large pneumothorax</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-3"><i class="fa-regular fa-circle-check text-green-600"></i> <span class="highlight-green">Resonant</span> = normal · <span class="highlight-red">Dull</span> = fluid/solid · <span class="highlight-amber">Hyperresonant</span> = extra air</p>
+                    <button onclick="openQuiz('percussion')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 5. DIAGNOSTICS ===== -->
+            <section id="diagnostics" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-flask text-brand-500"></i> Diagnostics</h2>
+                    <p class="text-slate-500 mb-6 text-sm">PFTs · ABG · Pulse Oximetry · CXR · CT · MRI</p>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-indigo-50 p-5 rounded-xl border-2 border-indigo-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">📊</span> PFTs</h3>
+                            <p class="text-sm"><span class="highlight-red">FEV1/FVC &lt; 70%</span> = obstructive (COPD, asthma). <span class="highlight-amber">Normal or high</span> = restrictive. <span class="highlight-red">DLCo ↓</span> = impaired gas exchange.</p>
+                            <p class="text-xs text-slate-500 mt-1">Nursing: hold bronchodilators 4–6 hrs before, no smoking.</p>
+                        </div>
+                        <div class="bg-rose-50 p-5 rounded-xl border-2 border-rose-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🩸</span> ABG</h3>
+                            <p class="text-sm">pH 7.35–7.45 · PaCO₂ 35–45 · PaO₂ 80–100 · HCO₃ 22–26 · SaO₂ 95–100%</p>
+                            <p class="text-xs text-slate-500 mt-1">Radial artery puncture; apply pressure post-procedure.</p>
+                        </div>
+                        <div class="bg-sky-50 p-5 rounded-xl border-2 border-sky-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🟢</span> Pulse Oximetry</h3>
+                            <p class="text-sm">Normal ≥ 95%. <span class="highlight-red">Concern &lt; 90%</span>. Limitations: poor perfusion, anemia, CO poisoning, nail polish, dark skin, movement.</p>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-xl border-2 border-amber-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">📷</span> CXR</h3>
+                            <p class="text-sm">Detects: fluid, infiltrates, tumors, atelectasis, cardiomegaly. <span class="highlight-red">PA view</span> = standard. <span class="highlight-amber">AP</span> = bedside/ICU. Hold breath at full inspiration.</p>
+                        </div>
+                        <div class="bg-teal-50 p-5 rounded-xl border-2 border-teal-200 md:col-span-2">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🧬</span> CT / MRI / V/Q Scan</h3>
+                            <p class="text-sm"><span class="highlight-red">CT</span> = nodules, PE, mediastinal abnormalities. <span class="highlight-amber">MRI</span> = soft tissue, tumor staging. <span class="highlight-red">V/Q scan</span> = mismatch (PE, emphysema).</p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('diagnostics')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 6. PROCEDURES ===== -->
+            <section id="procedures" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-syringe text-brand-500"></i> Procedures</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Bronchoscopy · Thoracentesis · Biopsy · Pulmonary Angiography</p>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-emerald-50 p-5 rounded-xl border-2 border-emerald-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🔬</span> Bronchoscopy</h3>
+                            <p class="text-sm">Visualize airway, biopsy, remove secretions/FB. <span class="highlight-red">NPO 4–8 hrs</span>, consent, premedication. Post: monitor for bleeding, hypoxia, pneumothorax.</p>
+                        </div>
+                        <div class="bg-violet-50 p-5 rounded-xl border-2 border-violet-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">💉</span> Thoracentesis</h3>
+                            <p class="text-sm">Remove fluid/air from pleural space. Position: <span class="highlight-amber">sitting leaning forward</span>. <span class="highlight-red">Monitor for pneumothorax, bleeding, re-expansion edema.</span></p>
+                        </div>
+                        <div class="bg-cyan-50 p-5 rounded-xl border-2 border-cyan-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🧫</span> Lung Biopsy</h3>
+                            <p class="text-sm">Needle, transbronchial, VATS. Risks: pneumothorax, hemorrhage, infection. <span class="highlight-red">Post-procedure CXR</span> to check for pneumothorax.</p>
+                        </div>
+                        <div class="bg-fuchsia-50 p-5 rounded-xl border-2 border-fuchsia-200">
+                            <h3 class="font-bold text-lg flex items-center gap-2"><span class="text-2xl">🫀</span> Pulmonary Angiography</h3>
+                            <p class="text-sm">Gold standard for PE. <span class="highlight-red">NPO 6–8 hrs</span>, check renal function, iodine allergy. Post: pressure dressing, hydration, monitor for bleeding.</p>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('procedures')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- ===== 7. MNEMONICS & SUMMARY ===== -->
+            <section id="mnemonics" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-1 flex items-center gap-3"><i class="fa-solid fa-brain text-brand-500"></i> Mnemonics &amp; Summary</h2>
+                    <p class="text-slate-500 mb-6 text-sm">Hover or tap cards to flip and reveal the meaning. This physical interaction builds memory.</p>
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        
+                        <!-- Card 1 -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner shadow-sm rounded-xl">
+                                <div class="flip-card-front">
+                                    <span class="text-3xl mb-2">🫁</span>
+                                    <h3 class="font-black text-xl text-brand-700 tracking-wider">C.O.U.G.H.</h3>
+                                    <p class="text-xs text-slate-400 mt-2">Risk Factors</p>
+                                </div>
+                                <div class="flip-card-back">
+                                    <p class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-brand-700">C</span>hronic cough<br><span class="font-bold text-brand-700">O</span>besity<br><span class="font-bold text-brand-700">U</span>terine delivery<br><span class="font-bold text-brand-700">G</span>enetics<br><span class="font-bold text-brand-700">H</span>ormonal</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner shadow-sm rounded-xl">
+                                <div class="flip-card-front">
+                                    <span class="text-3xl mb-2">🩺</span>
+                                    <h3 class="font-black text-xl text-brand-700 tracking-wider">B.U.S.S.</h3>
+                                    <p class="text-xs text-slate-400 mt-2">Prolapse Symptoms</p>
+                                </div>
+                                <div class="flip-card-back">
+                                    <p class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-brand-700">B</span>ulge<br><span class="font-bold text-brand-700">U</span>rinary<br><span class="font-bold text-brand-700">S</span>exual dysfunction<br><span class="font-bold text-brand-700">S</span>plinting</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner shadow-sm rounded-xl">
+                                <div class="flip-card-front">
+                                    <span class="text-3xl mb-2">📊</span>
+                                    <h3 class="font-black text-xl text-brand-700 tracking-wider">H.A.L.F.</h3>
+                                    <p class="text-xs text-slate-400 mt-2">Grading Scale</p>
+                                </div>
+                                <div class="flip-card-back">
+                                    <p class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-brand-700">H</span>alfway to hymen<br><span class="font-bold text-brand-700">A</span>t hymen<br><span class="font-bold text-brand-700">L</span>? (Beyond)<br><span class="font-bold text-brand-700">F</span>ull procidentia</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="flip-card">
+                            <div class="flip-card-inner shadow-sm rounded-xl">
+                                <div class="flip-card-front">
+                                    <span class="text-3xl mb-2">💊</span>
+                                    <h3 class="font-black text-xl text-brand-700 tracking-wider">K.P.E.S.</h3>
+                                    <p class="text-xs text-slate-400 mt-2">Management</p>
+                                </div>
+                                <div class="flip-card-back">
+                                    <p class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-brand-700">K</span>egels<br><span class="font-bold text-brand-700">P</span>essary<br><span class="font-bold text-brand-700">E</span>strogen<br><span class="font-bold text-brand-700">S</span>upport</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 5 -->
+                        <div class="flip-card md:col-span-2 lg:col-span-2">
+                            <div class="flip-card-inner shadow-sm rounded-xl">
+                                <div class="flip-card-front">
+                                    <span class="text-3xl mb-2">🔬</span>
+                                    <h3 class="font-black text-xl text-brand-700 tracking-wider">V.M.U.S.</h3>
+                                    <p class="text-xs text-slate-400 mt-2">Surgical Options</p>
+                                </div>
+                                <div class="flip-card-back">
+                                    <p class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-brand-700">V</span>aginal hysterectomy<br><span class="font-bold text-brand-700">M</span>anchester<br><span class="font-bold text-brand-700">U</span>trosacral suspension<br><span class="font-bold text-brand-700">S</span>acrocolpopexy</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <button onclick="openQuiz('mnemonics')" class="mt-6 w-full bg-brand-500 hover:bg-brand-700 text-white font-black py-3.5 rounded-xl transition text-lg shadow-md flex items-center justify-center gap-3"><i class="fa-solid fa-question-circle"></i> Quiz · Unlock Final Exam</button>
+                </div>
+            </section>
+
+            <!-- ===== FINAL EXAM ===== -->
+            <section id="final_quiz" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 text-center">
+                    <i class="fa-solid fa-graduation-cap text-8xl text-amber-500 mb-4"></i>
+                    <h2 class="text-4xl font-black text-slate-800 mb-3">🧠 Final Exam</h2>
+                    <p class="text-lg text-slate-600 mb-2">50 questions · Covers all topics · Score ≥ 75% to pass</p>
+                    <p class="text-sm text-slate-400 mb-6">You can choose <span class="highlight-amber">Multiple Choice</span> or <span class="highlight-green">Fill in the Blank</span> for each question!</p>
+                    <button onclick="openQuiz('final_quiz')" class="bg-brand-500 hover:bg-brand-700 text-white font-black py-4 px-16 rounded-xl shadow-md text-xl transition flex items-center gap-3 mx-auto"><i class="fa-solid fa-play"></i> Start Exam</button>
+                </div>
+            </section>
+
+        </div><!-- /container -->
+    </main>
+
+    <!-- ===== QUIZ MODAL ===== -->
+    <div id="quiz-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl p-6 md:p-8 relative max-h-[92vh] overflow-y-auto">
+            <button onclick="closeQuiz()" class="absolute top-4 right-4 text-slate-400 hover:text-red-500 text-3xl"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="quiz-title" class="text-3xl font-black text-slate-800 mb-2"></h2>
+            <div id="quiz-mode-toggle" class="flex flex-wrap items-center gap-3 mb-4 text-sm">
+                <span class="font-medium text-slate-600">Mode:</span>
+                <button onclick="setQuizMode('mc')" id="mode-mc-btn" class="px-4 py-1.5 rounded-full border-2 border-brand-500 text-brand-500 font-bold bg-white hover:bg-brand-50 transition">Multiple Choice</button>
+                <button onclick="setQuizMode('fill')" id="mode-fill-btn" class="px-4 py-1.5 rounded-full border-2 border-slate-300 text-slate-600 font-bold bg-white hover:bg-slate-50 transition">Fill in the Blank</button>
+                <span class="text-xs text-slate-400 ml-2"><i class="fa-regular fa-lightbulb"></i> Switch anytime</span>
+            </div>
+            <div id="quiz-questions-container" class="space-y-5 mt-2"></div>
+            <button id="quiz-submit-btn" onclick="submitQuiz()" class="mt-8 w-full bg-brand-500 hover:bg-brand-700 text-white font-bold py-4 rounded-xl shadow-lg text-lg transition">Submit Answers</button>
+            <div id="quiz-result-container" class="hidden mt-6 p-5 rounded-xl bg-slate-100"></div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST NOTIFICATION ===== -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 ease-out z-[70]">
+        <div class="flex items-center gap-3 bg-white border-l-4 border-rose-500 px-5 py-4 rounded-xl shadow-2xl text-sm font-bold text-slate-700">
+            <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  QUIZ DATA
+        // ============================================================
+        const quizData = {
+            symptoms: {
+                title: "Key Symptoms",
+                next: "physical",
+                questions: [
+                    { q: "What is the most common complaint of patients with respiratory distress?", ans: "Dyspnea", opts: [
+                            "Dyspnea", "Cough", "Hemoptysis", "Wheezing"
+                        ] },
+                    { q: "Bright red, frothy sputum suggests:", ans: "Pulmonary edema", opts: ["Pulmonary edema",
+                            "Bacterial pneumonia", "Viral infection", "Lung abscess"
+                        ] },
+                    { q: "Which symptom is a protective reflex?", ans: "Cough", opts: ["Cough", "Dyspnea", "Hemoptysis",
+                            "Wheezing"
+                        ] },
+                    { q: "Purulent sputum indicates:", ans: "Bacterial infection", opts: ["Bacterial infection",
+                            "Viral infection", "Allergy", "GERD"
+                        ] },
+                    { q: "Stridor is a sign of:", ans: "Upper airway obstruction", opts: ["Upper airway obstruction",
+                            "Asthma", "Pulmonary edema", "COPD"
+                        ] },
+                    { q: "Orthopnea is associated with:", ans: "Heart failure / COPD", opts: ["Heart failure / COPD",
+                            "Asthma", "Pneumonia", "Pneumothorax"
+                        ] },
+                    { q: "Which symptom worsens with lying flat?", ans: "Orthopnea", opts: ["Orthopnea", "Dyspnea",
+                            "Cough", "Wheezing"
+                        ] },
+                    { q: "Foul-smelling sputum is characteristic of:", ans: "Lung abscess / bronchiectasis", opts: [
+                            "Lung abscess / bronchiectasis", "Pulmonary edema", "Viral pneumonia", "Asthma"
+                        ] },
+                    { q: "Hemoptysis that is darker in color suggests:", ans: "GI source", opts: ["GI source",
+                            "Lung origin", "PE", "Carcinoma"
+                        ] },
+                    { q: "Which symptom is often expiratory and musical?", ans: "Wheezing", opts: ["Wheezing", "Crackles",
+                            "Stridor", "Rhonchi"
+                        ] }
+                ]
+            },
+            physical: {
+                title: "Physical Exam",
+                next: "breath",
+                questions: [
+                    { q: "Clubbing of fingertips is a sign of:", ans: "Chronic hypoxia", opts: ["Chronic hypoxia",
+                            "Acute infection", "Anemia", "Hypertension"
+                        ] },
+                    { q: "Central cyanosis involves which areas?", ans: "Lips and tongue", opts: ["Lips and tongue",
+                            "Fingers and toes", "Ears and nose", "Cheeks"
+                        ] },
+                    { q: "Cyanosis is considered a:", ans: "Late sign of hypoxia", opts: ["Late sign of hypoxia",
+                            "Early sign of hypoxia", "Normal finding", "Sign of anemia"
+                        ] },
+                    { q: "Barrel chest is characteristic of:", ans: "COPD / emphysema", opts: ["COPD / emphysema",
+                            "Asthma", "Pneumonia", "Heart failure"
+                        ] },
+                    { q: "Normal AP to lateral chest ratio is:", ans: "1:2", opts: ["1:2", "1:1", "2:1", "1:3"] },
+                    { q: "Accessory muscle use during inspiration includes:", ans: "SCM, scalene, trapezius", opts: [
+                            "SCM, scalene, trapezius", "Abdominals, intercostals", "Diaphragm only", "Pectorals"
+                        ] },
+                    { q: "Cheyne-Stokes breathing pattern is:", ans: "Cyclic crescendo-decrescendo with apnea", opts: [
+                            "Cyclic crescendo-decrescendo with apnea", "Rapid and deep", "Irregular with apnea",
+                            "Normal"
+                        ] },
+                    { q: "Kussmaul breathing is seen in:", ans: "DKA", opts: ["DKA", "COPD", "Asthma", "Pneumothorax"] },
+                    { q: "Pigeon chest describes:", ans: "Sternum protrudes", opts: ["Sternum protrudes",
+                            "Sternum depressed", "Barrel shape", "Scoliosis"
+                        ] },
+                    { q: "Which is unreliable in anemia or polycythemia?", ans: "Cyanosis", opts: ["Cyanosis", "Clubbing",
+                            "Dyspnea", "Wheezing"
+                        ] }
+                ]
+            },
+            breath: {
+                title: "Breath Sounds",
+                next: "percussion",
+                questions: [
+                    { q: "Vesicular breath sounds have which duration?", ans: "Insp > Exp", opts: ["Insp > Exp",
+                            "Insp = Exp", "Exp > Insp", "No sound"
+                        ] },
+                    { q: "Bronchial breath sounds are heard over:", ans: "Manubrium", opts: ["Manubrium", "Entire lung",
+                            "Scapulae", "Trachea"
+                        ] },
+                    { q: "Crackles (rales) are associated with:", ans: "Fluid in airways/alveoli", opts: [
+                            "Fluid in airways/alveoli", "Airway narrowing", "Pleural inflammation", "Secretions"
+                        ] },
+                    { q: "Wheezing is typically:", ans: "Expiratory", opts: ["Expiratory", "Inspiratory", "Both",
+                            "Neither"
+                        ] },
+                    { q: "Pleural friction rub stops when:", ans: "Patient holds breath", opts: ["Patient holds breath",
+                            "Patient coughs", "Patient inhales deeply", "Patient lies down"
+                        ] },
+                    { q: "Sonorous wheeze is also called:", ans: "Rhonchi", opts: ["Rhonchi", "Crackles", "Stridor",
+                            "Pleural rub"
+                        ] },
+                    { q: "Fine crackles are associated with:", ans: "Interstitial pneumonia / fibrosis", opts: [
+                            "Interstitial pneumonia / fibrosis", "COPD", "Asthma", "Pneumothorax"
+                        ] },
+                    { q: "Which breath sound has Insp = Exp duration?", ans: "Bronchovesicular", opts: [
+                            "Bronchovesicular", "Vesicular", "Bronchial", "Tracheal"
+                        ] },
+                    { q: "Tracheal breath sounds are heard over:", ans: "Neck (trachea)", opts: ["Neck (trachea)",
+                            "Chest", "Back", "Abdomen"
+                        ] },
+                    { q: "Which adventitious sound is leather-rubbing?", ans: "Pleural friction rub", opts: [
+                            "Pleural friction rub", "Crackles", "Wheezes", "Rhonchi"
+                        ] }
+                ]
+            },
+            percussion: {
+                title: "Percussion & Palpation",
+                next: "diagnostics",
+                questions: [
+                    { q: "Dullness on percussion indicates:", ans: "Fluid or solid (pneumonia, effusion)", opts: [
+                            "Fluid or solid", "Extra air", "Normal lung", "Pneumothorax"
+                        ] },
+                    { q: "Hyperresonance is heard in:", ans: "Emphysema / pneumothorax", opts: ["Emphysema / pneumothorax",
+                            "Pneumonia", "Pleural effusion", "Normal lung"
+                        ] },
+                    { q: "Increased tactile fremitus suggests:", ans: "Consolidation (pneumonia)", opts: [
+                            "Consolidation (pneumonia)", "Emphysema", "Pneumothorax", "Pleural effusion"
+                        ] },
+                    { q: "Decreased tactile fremitus is seen in:", ans: "Emphysema / excess air", opts: [
+                            "Emphysema / excess air", "Consolidation", "Pneumonia", "Atelectasis"
+                        ] },
+                    { q: "Tympany on percussion is found in:", ans: "Large pneumothorax", opts: ["Large pneumothorax",
+                            "Pleural effusion", "Pneumonia", "Normal lung"
+                        ] },
+                    { q: "Flatness on percussion suggests:", ans: "Large pleural effusion", opts: ["Large pleural effusion",
+                            "Emphysema", "Pneumothorax", "Asthma"
+                        ] },
+                    { q: "Respiratory excursion asymmetry may indicate:", ans: "Pneumothorax, effusion, atelectasis",
+                        opts: ["Pneumothorax, effusion, atelectasis", "Normal variant", "Asthma", "COPD"] },
+                    { q: "Resonance is the normal percussion sound over:", ans: "Lung", opts: ["Lung", "Liver", "Heart",
+                            "Bone"
+                        ] },
+                    { q: "Which finding suggests consolidation?", ans: "Increased fremitus + dullness", opts: [
+                            "Increased fremitus + dullness", "Decreased fremitus + hyperresonance", "Normal findings",
+                            "Pleural rub"
+                        ] },
+                    { q: "Percussion over the liver normally produces:", ans: "Dullness", opts: ["Dullness", "Resonance",
+                            "Hyperresonance", "Tympany"
+                        ] }
+                ]
+            },
+            diagnostics: {
+                title: "Diagnostics",
+                next: "procedures",
+                questions: [
+                    { q: "FEV1/FVC < 70% indicates:", ans: "Obstructive disease", opts: ["Obstructive disease",
+                            "Restrictive disease", "Normal", "Asthma"
+                        ] },
+                    { q: "Normal PaO2 range is:", ans: "80–100 mmHg", opts: ["80–100 mmHg", "35–45 mmHg", "22–26 mmHg",
+                            "60–80 mmHg"
+                        ] },
+                    { q: "Normal pH range is:", ans: "7.35–7.45", opts: ["7.35–7.45", "7.45–7.55", "7.0–7.35",
+                            "6.8–7.0"
+                        ] },
+                    { q: "Pulse oximetry is unreliable in:", ans: "CO poisoning, anemia, poor perfusion", opts: [
+                            "CO poisoning, anemia, poor perfusion", "Asthma, COPD", "Pneumonia, PE", "All patients"
+                        ] },
+                    { q: "SpO2 below which value is concerning?", ans: "90%", opts: ["90%", "95%", "85%", "80%"] },
+                    { q: "Chest X-ray PA view is the:", ans: "Standard view", opts: ["Standard view", "Bedside view",
+                            "Lateral view", "AP view"
+                        ] },
+                    { q: "DLCo measures:", ans: "Gas exchange efficiency", opts: ["Gas exchange efficiency",
+                            "Airflow obstruction", "Lung volume", "Muscle strength"
+                        ] },
+                    { q: "Which test detects ventilation-perfusion mismatch?", ans: "V/Q scan", opts: ["V/Q scan", "PFT",
+                            "ABG", "CXR"
+                        ] },
+                    { q: "MRI is best for:", ans: "Soft tissue differentiation", opts: ["Soft tissue differentiation",
+                            "Bone imaging", "Airway obstruction", "Fluid detection"
+                        ] },
+                    { q: "What should be avoided 4–6 hrs before PFTs?", ans: "Bronchodilators", opts: ["Bronchodilators",
+                            "Food", "Water", "Exercise"
+                        ] }
+                ]
+            },
+            procedures: {
+                title: "Procedures",
+                next: "mnemonics",
+                questions: [
+                    { q: "Bronchoscopy requires NPO for:", ans: "4–8 hours", opts: ["4–8 hours", "2 hours", "12 hours",
+                            "24 hours"
+                        ] },
+                    { q: "Position for thoracentesis is:", ans: "Sitting leaning forward", opts: ["Sitting leaning forward",
+                            "Supine", "Prone", "Side-lying"
+                        ] },
+                    { q: "Complication of thoracentesis to watch for:", ans: "Pneumothorax", opts: ["Pneumothorax",
+                            "Infection", "Bleeding", "All of the above"
+                        ] },
+                    { q: "Pulmonary angiography is gold standard for:", ans: "PE", opts: ["PE", "Pneumonia", "Asthma",
+                            "COPD"
+                        ] },
+                    { q: "Lung biopsy risks include:", ans: "Pneumothorax, hemorrhage", opts: ["Pneumothorax, hemorrhage",
+                            "Infection only", "Heart failure", "Stroke"
+                        ] },
+                    { q: "Post-thoracentesis CXR is done to check for:", ans: "Pneumothorax", opts: ["Pneumothorax",
+                            "Infection", "Bleeding", "Effusion"
+                        ] },
+                    { q: "Which procedure uses a one-way valve?", ans: "VATS / thoracoscopy", opts: ["VATS / thoracoscopy",
+                            "Bronchoscopy", "Thoracentesis", "PFT"
+                        ] },
+                    { q: "Pulmonary angiography requires assessment for:", ans: "Iodine allergy", opts: ["Iodine allergy",
+                            "Penicillin allergy", "Latex allergy", "Food allergy"
+                        ] },
+                    { q: "Post-bronchoscopy monitoring includes:", ans: "Bleeding, hypoxia, pneumothorax", opts: [
+                            "Bleeding, hypoxia, pneumothorax", "Fever only", "Pain only", "Nausea"
+                        ] },
+                    { q: "Which procedure is used for therapeutic fluid removal?", ans: "Thoracentesis", opts: [
+                            "Thoracentesis", "Bronchoscopy", "VATS", "PFT"
+                        ] }
+                ]
+            },
+            mnemonics: {
+                title: "Mnemonics & Summary",
+                next: "final_quiz",
+                questions: [
+                    { q: "C.O.U.G.H. stands for:", ans: "Chronic cough, Obesity, Uterine/vaginal delivery, Genetics, Hormonal",
+                        opts: ["Chronic cough, Obesity, Uterine/vaginal delivery, Genetics, Hormonal",
+                            "Cough, Obstruction, Ulcer, GERD, Heart",
+                            "Congestion, Oxygen, Urine, GI, Headache",
+                            "Cyanosis, Orthopnea, URI, Gasping, Hypoxia"
+                        ] },
+                    { q: "B.U.S.S. mnemonic stands for:", ans: "Bulge, Urinary, Sexual dysfunction, Splinting",
+                        opts: ["Bulge, Urinary, Sexual dysfunction, Splinting",
+                            "Breath, Urine, Skin, Stool",
+                            "Blood, Urea, Sugar, Sodium",
+                            "Bradycardia, Urticaria, Syncope, Sweating"
+                        ] },
+                    { q: "H.A.L.F. is used for:", ans: "Prolapse grading", opts: ["Prolapse grading", "Breath sounds",
+                            "Percussion", "ABG interpretation"
+                        ] },
+                    { q: "K.P.E.S. stands for:", ans: "Kegels, Pessary, Estrogen, Support", opts: ["Kegels, Pessary, Estrogen, Support",
+                            "Knee, Pelvis, Elbow, Shoulder",
+                            "Kidney, Pancreas, Esophagus, Stomach",
+                            "Kussmaul, PEEP, ERV, Spirometry"
+                        ] },
+                    { q: "V.M.U.S. surgical mnemonic includes:", ans: "Vaginal hysterectomy, Manchester, Utrosacral, Sacrocolpopexy",
+                        opts: ["Vaginal hysterectomy, Manchester, Utrosacral, Sacrocolpopexy",
+                            "VATS, MRI, Ultrasound, Spirometry",
+                            "Ventilation, Medications, Urine, Sedation",
+                            "Volume, Mass, Urea, Sodium"
+                        ] },
+                    { q: "What does 'U' stand for in C.O.U.G.H.?", ans: "Uterine/vaginal delivery (multiparity)",
+                        opts: ["Uterine/vaginal delivery (multiparity)", "Ureter", "Urethra", "Umbilical"] },
+                    { q: "What does 'S' stand for in B.U.S.S.?", ans: "Splinting (for defecation/voiding)",
+                        opts: ["Splinting (for defecation/voiding)", "Surgery", "Sphincter", "Stool"] },
+                    { q: "What does 'P' stand for in K.P.E.S.?", ans: "Pessary", opts: ["Pessary", "Pelvic rest",
+                            "Progesterone", "Pain"
+                        ] },
+                    { q: "What does 'V' stand for in V.M.U.S.?", ans: "Vaginal hysterectomy", opts: ["Vaginal hysterectomy",
+                            "VATS", "Ventilation", "Volume"
+                        ] },
+                    { q: "Which mnemonic is for risk factors?", ans: "C.O.U.G.H.", opts: ["C.O.U.G.H.", "B.U.S.S.",
+                            "K.P.E.S.", "V.M.U.S."
+                        ] }
+                ]
+            }
+        };
+
+        // Build final exam: combine all questions (50)
+        let finalQuestions = [];
+        const sections = ['symptoms', 'physical', 'breath', 'percussion', 'diagnostics', 'procedures', 'mnemonics'];
+        sections.forEach(sec => {
+            const qs = quizData[sec].questions;
+            const take = qs.slice(0, 8);
+            finalQuestions.push(...take);
+        });
+        while (finalQuestions.length < 50) {
+            finalQuestions.push({
+                q: "What is the most common cause of respiratory distress?",
+                ans: "Airway obstruction",
+                opts: ["Airway obstruction", "Infection", "Trauma", "Allergy"]
+            });
+        }
+        quizData.final_quiz = {
+            title: "🧠 Final 50-Item Exam",
+            next: null,
+            questions: finalQuestions
+        };
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let unlockedSections = ['home'];
+        let currentQuiz = null;
+        let quizMode = 'mc';
+        let submitted = false;
+
+        // ============================================================
+        //  SIDEBAR
+        // ============================================================
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebar-overlay');
+            sb.classList.toggle('open');
+            ov.classList.toggle('open');
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebar-overlay').classList.remove('open');
+        }
+
+        // ============================================================
+        //  NAVIGATION
+        // ============================================================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        function updateProgress() {
+            const allSections = ['symptoms', 'physical', 'breath', 'percussion', 'diagnostics', 'procedures', 'mnemonics', 'final_quiz'];
+            const unlockedCount = allSections.filter(sec => unlockedSections.includes(sec)).length;
+            const percentage = Math.max(5, (unlockedCount / allSections.length) * 100);
+            const pb = document.getElementById('progress-bar');
+            if(pb) pb.style.width = `${percentage}%`;
+        }
+
+        function unlockFirst() {
+            if (!unlockedSections.includes('symptoms')) {
+                unlockedSections.push('symptoms');
+                updateSidebar();
+                updateProgress();
+            }
+            showSection('symptoms');
+        }
+
+        function showSection(id) {
+            if (!unlockedSections.includes(id) && id !== 'home') {
+                showToast("Complete the Active Recall Quiz at the bottom of the previous section to unlock.");
+                return;
+            }
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(id);
+            if (target) {
+                target.classList.remove('hidden');
+                document.querySelector('main').scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.getElementById('btn-' + id);
+            if (btn) btn.classList.add('active');
+
+            closeSidebar();
+        }
+
+        function updateSidebar() {
+            const all = ['home', 'symptoms', 'physical', 'breath', 'percussion', 'diagnostics', 'procedures', 'mnemonics',
+                'final_quiz'
+            ];
+            all.forEach(sec => {
+                const btn = document.getElementById('btn-' + sec);
+                if (!btn) return;
+                if (unlockedSections.includes(sec) || sec === 'home') {
+                    btn.classList.remove('locked-section');
+                } else {
+                    btn.classList.add('locked-section');
+                }
+            });
+        }
+
+        // ============================================================
+        //  ACTIVE RECALL
+        // ============================================================
+        function toggleRecallMode() {
+            const active = !document.body.classList.contains('recall-mode');
+            document.body.classList.toggle('recall-mode');
+            const toggle = document.getElementById('recall-toggle');
+            const knob = document.getElementById('recall-knob');
+            if (active) {
+                toggle.classList.add('bg-brand-500');
+                knob.classList.add('translate-x-6');
+            } else {
+                toggle.classList.remove('bg-brand-500');
+                knob.classList.remove('translate-x-6');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.reveal-text').forEach(el => {
+                el.addEventListener('click', function(e) {
+                    if (document.body.classList.contains('recall-mode')) {
+                        this.classList.toggle('revealed');
+                    }
+                });
+            });
+        });
+
+        // ============================================================
+        //  QUIZ ENGINE
+        // ============================================================
+        function openQuiz(sectionId) {
+            currentQuiz = sectionId;
+            submitted = false;
+            const data = quizData[sectionId];
+            if (!data) return;
+            document.getElementById('quiz-title').innerHTML = data.title;
+            const container = document.getElementById('quiz-questions-container');
+            container.innerHTML = '';
+            data.questions.forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = 'bg-slate-50 p-4 rounded-xl border border-slate-200 quiz-item';
+                div.dataset.idx = idx;
+                let html = `<p class="font-bold text-slate-800 mb-3">${idx+1}. ${q.q}</p>`;
+                html += `<div class="mc-options" id="mc-${idx}">`;
+                q.opts.forEach((opt, oi) => {
+                    html += `<button class="quiz-option-btn" data-val="${opt}" onclick="selectOption(this, ${idx})">${opt}</button>`;
+                });
+                html += `</div>`;
+                html +=
+                    `<div class="fill-area hidden" id="fill-${idx}"><input type="text" class="fill-input w-full" placeholder="Type your answer..." data-idx="${idx}"></div>`;
+                html += `<div class="feedback-${idx} text-sm mt-3 hidden"></div>`;
+                div.innerHTML = html;
+                container.appendChild(div);
+            });
+
+            document.getElementById('quiz-submit-btn').classList.remove('hidden');
+            document.getElementById('quiz-result-container').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            applyQuizMode();
+        }
+
+        function closeQuiz() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+        }
+
+        function selectOption(btn, qidx) {
+            if (submitted) return;
+            const container = document.getElementById(`mc-${qidx}`);
+            container.querySelectorAll('.quiz-option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        }
+
+        function launchConfetti() {
+            if (typeof confetti !== 'undefined') {
+                var duration = 3000;
+                var end = Date.now() + duration;
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#b45309', '#fde047', '#38bdf8'] });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#b45309', '#fde047', '#38bdf8'] });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                }());
+            }
+        }
+
+        function setQuizMode(mode) {
+            quizMode = mode;
+            const mcBtn = document.getElementById('mode-mc-btn');
+            const fillBtn = document.getElementById('mode-fill-btn');
+            if (mode === 'mc') {
+                mcBtn.className =
+                    'px-4 py-1.5 rounded-full border-2 border-brand-500 text-brand-500 font-bold bg-white hover:bg-brand-50 transition';
+                fillBtn.className =
+                    'px-4 py-1.5 rounded-full border-2 border-slate-300 text-slate-600 font-bold bg-white hover:bg-slate-50 transition';
+            } else {
+                fillBtn.className =
+                    'px-4 py-1.5 rounded-full border-2 border-brand-500 text-brand-500 font-bold bg-white hover:bg-brand-50 transition';
+                mcBtn.className =
+                    'px-4 py-1.5 rounded-full border-2 border-slate-300 text-slate-600 font-bold bg-white hover:bg-slate-50 transition';
+            }
+            applyQuizMode();
+        }
+
+        function applyQuizMode() {
+            const container = document.getElementById('quiz-questions-container');
+            const items = container.querySelectorAll('.quiz-item');
+            items.forEach((item) => {
+                const mcDiv = item.querySelector('.mc-options');
+                const fillDiv = item.querySelector('.fill-area');
+                if (quizMode === 'mc') {
+                    if (mcDiv) mcDiv.classList.remove('hidden');
+                    if (fillDiv) fillDiv.classList.add('hidden');
+                } else {
+                    if (mcDiv) mcDiv.classList.add('hidden');
+                    if (fillDiv) fillDiv.classList.remove('hidden');
+                }
+            });
+        }
+
+        function submitQuiz() {
+            if (submitted) return;
+            const data = quizData[currentQuiz];
+            if (!data) return;
+
+            let score = 0;
+            const total = data.questions.length;
+            const container = document.getElementById('quiz-questions-container');
+            const items = container.querySelectorAll('.quiz-item');
+
+            items.forEach((item) => {
+                const idx = parseInt(item.dataset.idx);
+                const q = data.questions[idx];
+                const fbDiv = item.querySelector(`.feedback-${idx}`);
+                if (fbDiv) fbDiv.classList.remove('hidden');
+
+                let userAns = "";
+                let correct = false;
+
+                if (quizMode === 'mc') {
+                    const sel = item.querySelector('.quiz-option-btn.selected');
+                    if (sel) userAns = sel.dataset.val;
+                    else userAns = '(no answer)';
+                    correct = (sel && userAns === q.ans);
+                } else {
+                    const inp = item.querySelector('.fill-input');
+                    if (inp) {
+                        userAns = inp.value.trim();
+                        const normalized = userAns.toLowerCase().replace(/\s+/g, ' ');
+                        const expected = q.ans.toLowerCase().replace(/\s+/g, ' ');
+                        
+                        if (normalized.length > 0 && (expected.includes(normalized) || normalized.includes(expected) || normalized === expected)) {
+                            correct = true;
+                        } else {
+                            const clean = (s) => s.replace(/\b(the|a|an|of|for|with|from|to|in|on|at|by)\b/g, '').trim();
+                            const cleanNorm = clean(normalized);
+                            const cleanExp = clean(expected);
+                            if (cleanNorm.length > 0 && (cleanExp.includes(cleanNorm) || cleanNorm.includes(cleanExp))) {
+                                correct = true;
+                            }
+                        }
+                        if (normalized === expected) correct = true;
+                    } else {
+                        userAns = '(no input)';
+                    }
+                }
+
+                if (correct) score++;
+
+                const correctTxt = q.ans;
+                if (correct) {
+                    if (fbDiv) fbDiv.innerHTML = `<span class="text-green-700 font-bold">✓ Correct</span>`;
+                    item.classList.add('quiz-feedback-correct');
+                    item.classList.remove('quiz-feedback-wrong');
+                    const inp = item.querySelector('.fill-input');
+                    if (inp) { inp.classList.add('correct'); inp.classList.remove('wrong'); }
+                } else {
+                    if (fbDiv) fbDiv.innerHTML = `<span class="text-red-700 font-bold">✗ Incorrect.</span> Correct: <span class="highlight-amber">${correctTxt}</span> · You answered: <span class="highlight-red">${userAns}</span>`;
+                    item.classList.add('quiz-feedback-wrong');
+                    item.classList.remove('quiz-feedback-correct');
+                    const inp = item.querySelector('.fill-input');
+                    if (inp) { inp.classList.add('wrong'); inp.classList.remove('correct'); }
+                }
+            });
+
+            const percent = (score / total) * 100;
+            const resultDiv = document.getElementById('quiz-result-container');
+            document.getElementById('quiz-submit-btn').classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+
+            if (currentQuiz === 'final_quiz') {
+                if (percent >= 75) {
+                    launchConfetti();
+                    resultDiv.innerHTML =
+                        `<div class="text-green-600 text-4xl text-center">🎉 Excellent! ${score}/${total} (${percent.toFixed(0)}%)<br>You've mastered Respiratory Assessment!</div><button onclick="closeQuiz()" class="mt-4 w-full bg-brand-500 hover:bg-brand-700 text-white px-8 py-3 rounded-xl font-bold transition">Close</button>`;
+                } else {
+                    resultDiv.innerHTML =
+                        `<div class="text-red-600 text-3xl text-center">❌ ${score}/${total} (${percent.toFixed(0)}%) — Need 75%<br>Review & try again.</div><button onclick="openQuiz('final_quiz')" class="mt-4 w-full bg-slate-600 hover:bg-slate-700 text-white px-8 py-3 rounded-xl font-bold transition">Retry</button>`;
+                }
+                submitted = true;
+                return;
+            }
+
+            if (percent >= 75) {
+                const next = quizData[currentQuiz].next;
+                if (next && !unlockedSections.includes(next)) {
+                    unlockedSections.push(next);
+                    updateProgress();
+                }
+                updateSidebar();
+                resultDiv.innerHTML =
+                    `<div class="text-green-600 text-3xl text-center mb-4">✅ Passed! ${score}/${total} (${percent.toFixed(0)}%)</div><button onclick="closeQuiz(); showSection('${next}')" class="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold transition">Unlock Next Section →</button>`;
+            } else {
+                resultDiv.innerHTML =
+                    `<div class="text-red-600 text-3xl text-center mb-4">❌ ${score}/${total} (${percent.toFixed(0)}%) — Need 75%</div><button onclick="openQuiz('${currentQuiz}')" class="w-full bg-slate-600 hover:bg-slate-700 text-white px-6 py-3 rounded-xl font-bold transition">Try Again</button>`;
+            }
+            submitted = true;
+        }
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            updateSidebar();
+            updateProgress();
+            document.getElementById('mode-mc-btn').className =
+                'px-4 py-1.5 rounded-full border-2 border-brand-500 text-brand-500 font-bold bg-white hover:bg-brand-50 transition';
+            // close sidebar on resize to desktop
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 768) closeSidebar();
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            if (e.target.classList && e.target.classList.contains('reveal-text') && document.body.classList.contains(
+                    'recall-mode')) {
+                e.target.classList.toggle('revealed');
+            }
+        });
+    </script>
+</body>
+</html>
